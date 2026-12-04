@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -44,7 +44,9 @@ namespace NextVibe.Controllers
 
             var artists = await _artistService.SearchAsync(searchString, genreId, moodId);
 
-            ViewBag.FavoriteArtistIds = await GetFavoriteArtistIdsAsync();
+            var favoriteMap = await GetFavoriteMapAsync();
+            ViewBag.FavoriteMap = favoriteMap;
+            ViewBag.FavoriteArtistIds = favoriteMap.Keys.ToList();
 
             return View(artists);
         }
@@ -54,7 +56,9 @@ namespace NextVibe.Controllers
         {
             var artists = await _artistService.SearchAsync(searchString, genreId, moodId);
 
-            ViewBag.FavoriteArtistIds = await GetFavoriteArtistIdsAsync();
+            var favoriteMap = await GetFavoriteMapAsync();
+            ViewBag.FavoriteMap = favoriteMap;
+            ViewBag.FavoriteArtistIds = favoriteMap.Keys.ToList();
 
             return PartialView("_ArtistCards", artists);
         }
@@ -73,27 +77,30 @@ namespace NextVibe.Controllers
                 return NotFound();
             }
 
+            var favoriteMap = await GetFavoriteMapAsync();
+            ViewBag.FavoriteMap = favoriteMap;
+            ViewBag.FavoriteArtistIds = favoriteMap.Keys.ToList();
+
             return View(artist);
         }
 
-        private async Task<List<int>> GetFavoriteArtistIdsAsync()
+        private async Task<Dictionary<int, int>> GetFavoriteMapAsync()
         {
             if (User.Identity == null || !User.Identity.IsAuthenticated)
             {
-                return new List<int>();
+                return new Dictionary<int, int>();
             }
 
             var currentUser = await _userManager.GetUserAsync(User);
 
             if (currentUser == null)
             {
-                return new List<int>();
+                return new Dictionary<int, int>();
             }
 
             return await _context.UserFavoriteArtists
                 .Where(f => f.UserId == currentUser.Id)
-                .Select(f => f.ArtistId)
-                .ToListAsync();
+                .ToDictionaryAsync(f => f.ArtistId, f => f.Id);
         }
     }
 }

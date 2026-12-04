@@ -21,6 +21,7 @@ TestResults/
 *.agy/
 
 # Logs
+Logs/
 logs/
 *.log
 

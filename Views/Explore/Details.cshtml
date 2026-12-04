@@ -1,251 +1,233 @@
-﻿@model NextVibe.Models.Artist
+@model NextVibe.Models.Artist
 
 @{
-    ViewData["Title"] = "Artist Details";
+    ViewData["Title"] = Model.Name;
     bool isAuthenticated = User.Identity != null && User.Identity.IsAuthenticated;
+    var favoriteMap = ViewBag.FavoriteMap as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var favoriteArtistIds = ViewBag.FavoriteArtistIds as List<int> ?? favoriteMap.Keys.ToList();
+    bool isFavorite = favoriteMap.ContainsKey(Model.Id) || favoriteArtistIds.Contains(Model.Id);
+    int favoriteId = favoriteMap.TryGetValue(Model.Id, out var fid) ? fid : 0;
 }
 
-<div class="py-5">
+<div class="py-4 py-md-5">
 
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <div>
-            <h1 class="h3 fw-bold mb-1">Artist Details</h1>
-            <p class="text-muted mb-0">Learn more about this artist.</p>
-        </div>
-
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <a asp-controller="Explore"
-               asp-action="Index"
-               class="btn btn-outline-light">
-            Back to Explore
+           asp-action="Index"
+           class="nv-text-link">
+            ← Back to Explore
         </a>
     </div>
 
-    <!-- ARTIST CARD -->
-    <div class="card bg-dark text-white border-secondary shadow-sm mb-4">
-        <div class="card-body p-4">
-            <div class="row g-4 align-items-start">
-
-                <div class="col-12 col-lg-4">
-                    @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
-                    {
-                        <img src="@Model.ImageUrl"
-                             alt="@Model.Name"
-                             class="img-fluid rounded"
-                             style="width: 100%; max-height: 420px; object-fit: cover;" />
-                    }
-                    else
-                    {
-                        <div class="d-flex align-items-center justify-content-center bg-secondary text-white rounded"
-                             style="height: 420px;">
-                            No Image
-                        </div>
-                    }
-                </div>
-
-                <div class="col-12 col-lg-8">
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-3 mb-3">
-                        <div>
-                            <h2 class="fw-bold mb-2">@Model.Name</h2>
-
-                            <div class="d-flex gap-2 flex-wrap">
-                                <span class="badge rounded-pill nv-pill">
-                                    @(Model.Genre?.Name ?? "Unknown Genre")
-                                </span>
-
-                                @if (Model.ArtistMoods != null && Model.ArtistMoods.Any())
-                                {
-                                    foreach (var artistMood in Model.ArtistMoods)
-                                    {
-                                        <span class="badge bg-secondary rounded-pill">
-                                            @(artistMood.Mood?.Name ?? "Mood")
-                                        </span>
-                                    }
-                                }
-                            </div>
-                        </div>
-
-                        <div class="d-flex gap-2 flex-wrap">
-                            @if (!isAuthenticated)
-                            {
-                                <a asp-controller="Account"
-                                       asp-action="Login"
-                                       class="btn btn-primary nv-btn-primary">
-                                    Log in to add
-                                </a>
-                            }
-                            else
-                            {
-                                <a asp-controller="UserFavoriteArtists"
-                                       asp-action="Add"
-                                       asp-route-artistId="@Model.Id"
-                                       class="btn btn-primary nv-btn-primary">
-                                    Add to My Vibes
-                                </a>
-                            }
-
-                            <button type="button"
-                                    class="btn btn-outline-light"
-                                    onclick="copyArtistLink()">
-                                Share Artist
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="shareMessage"
-                         class="alert alert-success py-2 px-3 mb-3 d-none"
-                         role="alert">
-                        Artist link copied to clipboard!
-                    </div>
-
-                    <div class="row g-3 mb-4">
-                        <div class="col-12 col-md-4">
-                            <div class="card bg-black border-secondary h-100">
-                                <div class="card-body">
-                                    <h6 class="text-muted mb-2">Country</h6>
-                                    <p class="mb-0 fw-semibold">
-                                        @(string.IsNullOrWhiteSpace(Model.Country) ? "Unknown" : Model.Country)
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-md-4">
-                            <div class="card bg-black border-secondary h-100">
-                                <div class="card-body">
-                                    <h6 class="text-muted mb-2">Birth Year</h6>
-                                    <p class="mb-0 fw-semibold">
-                                        @(Model.BirthYear.HasValue ? Model.BirthYear.ToString() : "Not provided")
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div class="col-12 col-md-4">
-                            <div class="card bg-black border-secondary h-100">
-                                <div class="card-body">
-                                    <h6 class="text-muted mb-2">Genre</h6>
-                                    <p class="mb-0 fw-semibold">
-                                        @(Model.Genre?.Name ?? "Unknown")
-                                    </p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="card bg-black border-secondary">
-                        <div class="card-body">
-                            <h5 class="fw-bold mb-3">Biography</h5>
-                            <p class="text-muted mb-0">
-                                @(string.IsNullOrWhiteSpace(Model.Bio)
-                                    ? "No description available for this artist yet."
-                                    : Model.Bio)
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-    </div>
-
-    <!-- DISCOGRAPHY -->
-    <div class="card bg-dark text-white border-secondary shadow-sm">
-        <div class="card-body p-4">
-            <h4 class="fw-bold mb-3">Discography</h4>
-
-            @if (Model.Albums != null && Model.Albums.Any())
+    <!-- ARTIST HERO -->
+    <section class="nv-artist-detail-hero mb-4">
+        <div class="nv-artist-detail-media">
+            @if (!string.IsNullOrWhiteSpace(Model.ImageUrl))
             {
-                <div class="d-flex flex-column gap-3">
-                    @foreach (var album in Model.Albums.OrderBy(a => a.ReleaseYear))
-                    {
-                        <div class="card bg-black text-white border-secondary shadow-sm">
-                            <div class="card-body p-4">
-
-                                <div class="d-flex flex-column flex-lg-row gap-4 align-items-start">
-
-                                    <!-- LEFT SIDE: cover + album info -->
-                                    <div class="d-flex gap-3 flex-grow-1">
-                                        @if (!string.IsNullOrWhiteSpace(album.CoverImageUrl))
-                                        {
-                                            <img src="@album.CoverImageUrl"
-                                                 alt="@album.Title"
-                                                 style="width: 120px; height: 120px; object-fit: cover; border-radius: 14px; flex-shrink: 0;" />
-                                        }
-                                        else
-                                        {
-                                            <div class="d-flex align-items-center justify-content-center bg-secondary text-white"
-                                                 style="width: 120px; height: 120px; border-radius: 14px; flex-shrink: 0;">
-                                                No Cover
-                                            </div>
-                                        }
-
-                                        <div style="max-width: 520px;">
-                                            <h5 class="fw-bold mb-1">@album.Title</h5>
-
-                                            @if (album.ReleaseYear.HasValue)
-                                            {
-                                                <p class="text-muted small mb-2">
-                                                    Release Year: @album.ReleaseYear
-                                                </p>
-                                            }
-
-                                            <p class="text-muted mb-0">
-                                                @(string.IsNullOrWhiteSpace(album.Description)
-                                                    ? "No description available."
-                                                    : album.Description)
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <!-- RIGHT SIDE: top tracks -->
-                                    <div class="ms-lg-auto" style="width: 380px; max-width: 100%;">
-                                        @if (album.Tracks != null && album.Tracks.Any(t => t.IsTopTrack))
-                                        {
-                                            <h6 class="fw-bold mb-2">Top Tracks</h6>
-
-                                            <div class="d-flex flex-column gap-2">
-                                                @foreach (var track in album.Tracks
-                                                    .Where(t => t.IsTopTrack)
-                                                    .OrderBy(t => t.TrackNumber)
-                                                    .Take(3))
-                                                {
-                                                    <div class="bg-dark border border-secondary rounded px-3 py-2">
-                                                        <span class="text-muted me-2">@track.TrackNumber.</span>
-                                                        <span>@track.Name</span>
-                                                    </div>
-                                                }
-                                            </div>
-                                        }
-                                        else
-                                        {
-                                            <p class="text-muted mb-3">
-                                                No top tracks selected.
-                                            </p>
-                                        }
-
-                                        <a asp-controller="ArtistAlbums"
-                                               asp-action="Details"
-                                               asp-route-id="@album.Id"
-                                               class="btn btn-outline-light btn-sm mt-3 w-100">
-                                            View Full Tracklist
-                                        </a>
-                                    </div>
-
-                                </div>
-
-                            </div>
-                        </div>
-                    }
-                </div>
+                <img src="@Model.ImageUrl"
+                     alt="@Model.Name"
+                     class="nv-artist-detail-img" />
             }
             else
             {
-                <p class="text-muted mb-0">
-                    No albums added for this artist yet.
-                </p>
+                <div class="nv-artist-detail-placeholder">
+                    No Image
+                </div>
             }
         </div>
-    </div>
+
+        <div class="nv-artist-detail-copy">
+            <span class="nv-eyebrow">
+                Artist profile · @(string.IsNullOrWhiteSpace(Model.Country) ? "Worldwide" : Model.Country)
+            </span>
+
+            <h1>@Model.Name</h1>
+
+            <div class="nv-pill-row mb-3">
+                <span class="nv-genre-pill">
+                    @(Model.Genre?.Name ?? "Unknown Genre")
+                </span>
+
+                @if (Model.ArtistMoods != null && Model.ArtistMoods.Any())
+                {
+                    foreach (var artistMood in Model.ArtistMoods)
+                    {
+                        <span class="nv-mood-pill">
+                            @(artistMood.Mood?.Name ?? "Mood")
+                        </span>
+                    }
+                }
+            </div>
+
+            <p class="nv-artist-detail-bio">
+                @(string.IsNullOrWhiteSpace(Model.Bio)
+                    ? "No description available for this artist yet."
+                    : Model.Bio)
+            </p>
+
+            <div class="nv-detail-meta">
+                <div>
+                    Origin
+                    <strong>@(string.IsNullOrWhiteSpace(Model.Country) ? "Unknown" : Model.Country)</strong>
+                </div>
+                <div>
+                    Birth Year
+                    <strong>@(Model.BirthYear.HasValue ? Model.BirthYear.ToString() : "Not provided")</strong>
+                </div>
+                <div>
+                    Main Style
+                    <strong>@(Model.Genre?.Name ?? "Unknown")</strong>
+                </div>
+            </div>
+
+            <div class="d-flex gap-2 flex-wrap align-items-center">
+                @if (!isAuthenticated)
+                {
+                    <a asp-controller="Account"
+                       asp-action="Login"
+                       class="btn nv-btn-primary nv-detail-fav-btn">
+                        <svg class="nv-heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                        </svg>
+                        <span>Log in to save</span>
+                    </a>
+                }
+                else
+                {
+                    <form asp-controller="UserFavoriteArtists"
+                          asp-action="@(isFavorite ? "Remove" : "Add")"
+                          method="post"
+                          class="nv-heart-form d-inline-block"
+                          data-artist-id="@Model.Id"
+                          data-favorite-id="@favoriteId"
+                          data-is-favorite="@(isFavorite ? "true" : "false")">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden"
+                               class="nv-fav-payload"
+                               name="@(isFavorite ? "id" : "artistId")"
+                               value="@(isFavorite ? favoriteId : Model.Id)" />
+                        <button type="submit"
+                                class="btn nv-detail-fav-btn @(isFavorite ? "is-saved nv-btn-secondary" : "nv-btn-primary")"
+                                aria-pressed="@(isFavorite ? "true" : "false")"
+                                aria-label="@(isFavorite ? $"Remove {Model.Name} from My Vibes" : $"Add {Model.Name} to My Vibes")">
+                            <svg class="nv-heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                            </svg>
+                            <span class="nv-fav-label">@(isFavorite ? "Saved to My Vibes" : "Add to My Vibes")</span>
+                        </button>
+                    </form>
+                }
+
+                <button type="button"
+                        class="btn nv-btn-quiet"
+                        onclick="copyArtistLink()">
+                    Share Artist
+                </button>
+            </div>
+
+            <div id="shareMessage"
+                 class="alert alert-success py-2 px-3 mt-3 mb-0 d-none"
+                 role="alert">
+                Artist link copied to clipboard!
+            </div>
+        </div>
+    </section>
+
+    <!-- DISCOGRAPHY -->
+    <section class="nv-discography-section">
+        <div class="nv-section-head">
+            <div>
+                <span class="nv-eyebrow">Discography</span>
+                <h2>Albums &amp; releases</h2>
+                <p>Releases associated with @Model.Name in the NextVibe catalogue.</p>
+            </div>
+        </div>
+
+        @if (Model.Albums != null && Model.Albums.Any())
+        {
+            <div class="nv-album-list">
+                @foreach (var album in Model.Albums.OrderBy(a => a.ReleaseYear))
+                {
+                    <div class="nv-album-panel">
+                        <div class="nv-album-panel-main">
+                            <div class="nv-album-cover-box">
+                                @if (!string.IsNullOrWhiteSpace(album.CoverImageUrl))
+                                {
+                                    <img src="@album.CoverImageUrl"
+                                         alt="@album.Title"
+                                         class="nv-album-cover-lg" />
+                                }
+                                else
+                                {
+                                    <div class="nv-album-cover-placeholder">
+                                        <span>@Model.Name</span>
+                                        <b>@album.Title</b>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="nv-album-info">
+                                <h3>@album.Title</h3>
+
+                                @if (album.ReleaseYear.HasValue)
+                                {
+                                    <div class="nv-album-year-badge">
+                                        Release Year: @album.ReleaseYear
+                                    </div>
+                                }
+
+                                <p class="nv-album-desc-lg mb-0">
+                                    @(string.IsNullOrWhiteSpace(album.Description)
+                                        ? "No description available."
+                                        : album.Description)
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="nv-album-tracks-box">
+                            @if (album.Tracks != null && album.Tracks.Any(t => t.IsTopTrack))
+                            {
+                                <h6 class="nv-tracks-heading">Top Tracks</h6>
+
+                                <div class="nv-track-list mb-3">
+                                    @foreach (var track in album.Tracks
+                                        .Where(t => t.IsTopTrack)
+                                        .OrderBy(t => t.TrackNumber)
+                                        .Take(3))
+                                    {
+                                        <div class="nv-track-row">
+                                            <span class="nv-track-num">@track.TrackNumber.</span>
+                                            <span class="nv-track-name">@track.Name</span>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted small mb-3">
+                                    No top tracks selected.
+                                </p>
+                            }
+
+                            <a asp-controller="ArtistAlbums"
+                               asp-action="Details"
+                               asp-route-id="@album.Id"
+                               class="btn nv-btn-quiet btn-sm w-100">
+                                View Full Tracklist →
+                            </a>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="nv-empty-state">
+                <h3>No albums yet</h3>
+                <p>No albums have been added for this artist yet.</p>
+            </div>
+        }
+    </section>
 
 </div>
 
@@ -254,11 +236,12 @@
         function copyArtistLink() {
             navigator.clipboard.writeText(window.location.href)
                 .then(function () {
+                    if (window.showNvToast) {
+                        window.showNvToast("Artist link copied to clipboard!");
+                    }
                     const message = document.getElementById("shareMessage");
-
                     if (message) {
                         message.classList.remove("d-none");
-
                         setTimeout(function () {
                             message.classList.add("d-none");
                         }, 2000);

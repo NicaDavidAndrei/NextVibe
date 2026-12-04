@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using NextVibe.Models;
@@ -49,6 +49,13 @@ namespace NextVibe.Controllers
 
             await _favoriteService.AddFavoriteAsync(currentUser.Id, artistId);
 
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+            {
+                var favorites = await _favoriteService.GetFavoritesByUserIdAsync(currentUser.Id);
+                var favorite = favorites.FirstOrDefault(f => f.ArtistId == artistId);
+                return Json(new { success = true, isFavorite = true, favoriteId = favorite?.Id ?? 0 });
+            }
+
             return RedirectToAction(nameof(MyVibes));
         }
 
@@ -64,6 +71,11 @@ namespace NextVibe.Controllers
             }
 
             await _favoriteService.RemoveFavoriteAsync(currentUser.Id, id);
+
+            if (Request.Headers["X-Requested-With"] == "XMLHttpRequest")
+            {
+                return Json(new { success = true, isFavorite = false });
+            }
 
             return RedirectToAction(nameof(MyVibes));
         }

@@ -1,127 +1,152 @@
-﻿@model IEnumerable<NextVibe.Models.Artist>
+@model IEnumerable<NextVibe.Models.Artist>
 
 @{
-    var favoriteArtistIds = ViewBag.FavoriteArtistIds as List<int> ?? new List<int>();
+    var favoriteMap = ViewBag.FavoriteMap as Dictionary<int, int> ?? new Dictionary<int, int>();
+    var favoriteArtistIds = ViewBag.FavoriteArtistIds as List<int> ?? favoriteMap.Keys.ToList();
+    bool isAuthenticated = User.Identity != null && User.Identity.IsAuthenticated;
 }
 
-<div class="row g-3">
+<div class="nv-artist-grid">
     @foreach (var artist in Model)
     {
-        <div class="col-12 col-md-6 col-lg-3">
-            <div class="card bg-dark text-white border-secondary h-100 shadow-sm">
+        bool isFavorite = favoriteMap.ContainsKey(artist.Id) || favoriteArtistIds.Contains(artist.Id);
+        int favoriteId = favoriteMap.TryGetValue(artist.Id, out var fid) ? fid : 0;
 
-                @if (!string.IsNullOrWhiteSpace(artist.ImageUrl))
-                {
-                    <img src="@artist.ImageUrl"
-                         class="card-img-top"
-                         alt="@artist.Name"
-                         style="height: 220px; object-fit: cover;" />
-                }
-                else
-                {
-                    <div class="d-flex align-items-center justify-content-center bg-secondary text-white"
-                         style="height: 220px;">
-                        No Image
-                    </div>
-                }
-
-                <div class="card-body d-flex flex-column">
-
-                    <div class="d-flex justify-content-between align-items-start gap-2">
-                        <h5 class="card-title mb-1">@artist.Name</h5>
-
-                        <span class="badge rounded-pill nv-pill">
-                            @(artist.Genre?.Name ?? "Unknown")
-                        </span>
-                    </div>
-
-                    <p class="text-muted small mb-2">
-                        @(string.IsNullOrWhiteSpace(artist.Country) ? "Unknown country" : artist.Country)
-
-                        @if (artist.BirthYear.HasValue)
-                        {
-                            <span> • @artist.BirthYear</span>
-                        }
-                    </p>
-
-                    @if (artist.ArtistMoods != null && artist.ArtistMoods.Any())
+        <article class="nv-artist-card">
+            <div class="nv-artist-cover-wrap">
+                <a asp-controller="Explore"
+                   asp-action="Details"
+                   asp-route-id="@artist.Id"
+                   class="nv-artist-cover-link"
+                   aria-label="View @artist.Name profile">
+                    @if (!string.IsNullOrWhiteSpace(artist.ImageUrl))
                     {
-                        <div class="d-flex flex-wrap gap-2 mb-2">
-                            @foreach (var artistMood in artist.ArtistMoods.Take(3))
-                            {
-                                <span class="badge bg-secondary rounded-pill">
-                                    @(artistMood.Mood?.Name ?? "Mood")
-                                </span>
-                            }
+                        <img src="@artist.ImageUrl"
+                             class="nv-artist-cover-img"
+                             alt="@artist.Name" />
+                    }
+                    else
+                    {
+                        <div class="nv-artist-cover-placeholder">
+                            No Image
                         </div>
                     }
 
-                    <p class="text-muted flex-grow-1">
-                        @{
-                            var bio = string.IsNullOrWhiteSpace(artist.Bio)
-                                ? "No description available."
-                                : artist.Bio;
-
-                            if (bio.Length > 110)
-                            {
-                                bio = bio.Substring(0, 110) + "...";
-                            }
-                        }
-                        @bio
-                    </p>
-
-                    <div class="d-flex gap-2 mt-auto">
-
-                        <a asp-controller="Explore"
-                               asp-action="Details"
-                               asp-route-id="@artist.Id"
-                               class="btn btn-sm btn-outline-light flex-fill">
-                            Details
-                        </a>
-
-                        @if (!User.Identity!.IsAuthenticated)
-                        {
-                            <a asp-controller="Account"
-                                   asp-action="Login"
-                                   class="btn btn-sm btn-primary nv-btn-primary flex-fill">
-                                Login to Add
-                            </a>
-                        }
-                        else if (favoriteArtistIds.Contains(artist.Id))
-                        {
-                            <a asp-controller="UserFavoriteArtists"
-                                   asp-action="RemoveByArtist"
-                                   asp-route-artistId="@artist.Id"
-                                   class="btn btn-sm btn-danger flex-fill">
-                                Remove
-                            </a>
-                        }
-                        else
-                        {
-                            <a asp-controller="UserFavoriteArtists"
-                                   asp-action="Add"
-                                   asp-route-artistId="@artist.Id"
-                                   class="btn btn-sm btn-primary nv-btn-primary flex-fill">
-                                Add to Vibes
-                            </a>
-                        }
-
+                    <div class="nv-card-overlay">
+                        <span class="nv-genre-pill">
+                            @(artist.Genre?.Name ?? "Unknown")
+                        </span>
                     </div>
+                </a>
 
+                @if (!isAuthenticated)
+                {
+                    <a asp-controller="Account"
+                       asp-action="Login"
+                       class="nv-heart-btn"
+                       title="Log in to add to My Vibes"
+                       aria-label="Log in to add @artist.Name to My Vibes"
+                       onclick="event.stopPropagation();">
+                        <svg class="nv-heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                        </svg>
+                    </a>
+                }
+                else
+                {
+                    <form asp-controller="UserFavoriteArtists"
+                          asp-action="@(isFavorite ? "Remove" : "Add")"
+                          method="post"
+                          class="nv-heart-form"
+                          data-artist-id="@artist.Id"
+                          data-favorite-id="@favoriteId"
+                          data-is-favorite="@(isFavorite ? "true" : "false")"
+                          onclick="event.stopPropagation();">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden"
+                               class="nv-fav-payload"
+                               name="@(isFavorite ? "id" : "artistId")"
+                               value="@(isFavorite ? favoriteId : artist.Id)" />
+                        <button type="submit"
+                                class="nv-heart-btn @(isFavorite ? "is-saved" : "")"
+                                aria-pressed="@(isFavorite ? "true" : "false")"
+                                aria-label="@(isFavorite ? $"Remove {artist.Name} from My Vibes" : $"Add {artist.Name} to My Vibes")"
+                                title="@(isFavorite ? "Remove from My Vibes" : "Add to My Vibes")">
+                            <svg class="nv-heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+                            </svg>
+                        </button>
+                    </form>
+                }
+            </div>
+
+            <div class="nv-artist-info">
+                <h3>
+                    <a asp-controller="Explore"
+                       asp-action="Details"
+                       asp-route-id="@artist.Id"
+                       class="nv-artist-title-link">
+                        @artist.Name
+                    </a>
+                </h3>
+
+                <p class="nv-artist-meta">
+                    @(string.IsNullOrWhiteSpace(artist.Country) ? "Unknown country" : artist.Country)
+                    @if (artist.BirthYear.HasValue)
+                    {
+                        <span> · @artist.BirthYear</span>
+                    }
+                </p>
+
+                @if (artist.ArtistMoods != null && artist.ArtistMoods.Any())
+                {
+                    <div class="nv-pill-row mb-2">
+                        @foreach (var artistMood in artist.ArtistMoods.Take(3))
+                        {
+                            <span class="nv-mood-pill">
+                                @(artistMood.Mood?.Name ?? "Mood")
+                            </span>
+                        }
+                    </div>
+                }
+
+                <p class="nv-artist-bio">
+                    @{
+                        var bio = string.IsNullOrWhiteSpace(artist.Bio)
+                            ? "No description available."
+                            : artist.Bio;
+
+                        if (bio.Length > 95)
+                        {
+                            bio = bio.Substring(0, 95) + "...";
+                        }
+                    }
+                    @bio
+                </p>
+
+                <div class="nv-artist-card-foot">
+                    <span class="nv-card-sub">
+                        @(artist.ArtistMoods != null && artist.ArtistMoods.Any()
+                            ? $"Mood: {artist.ArtistMoods.First().Mood?.Name}"
+                            : (artist.Genre?.Name ?? "Artist"))
+                    </span>
+
+                    <a asp-controller="Explore"
+                       asp-action="Details"
+                       asp-route-id="@artist.Id"
+                       class="nv-text-link">
+                        View profile →
+                    </a>
                 </div>
             </div>
-        </div>
+        </article>
     }
 </div>
 
 @if (!Model.Any())
 {
-    <div class="card bg-dark text-white border-secondary shadow-sm mt-4">
-        <div class="card-body text-center p-4">
-            <h5 class="fw-bold mb-2">No artists found</h5>
-            <p class="text-muted mb-0">
-                Try a different search or filter.
-            </p>
-        </div>
+    <div class="nv-empty-state mt-4">
+        <h3>No artists found</h3>
+        <p>Try a different search, genre, or listening mood.</p>
     </div>
 }
