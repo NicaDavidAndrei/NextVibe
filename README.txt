@@ -43,3 +43,5 @@ The main implemented functionalities include:
 - Admin panel with entity management
 - CRUD operations for artists, genres, moods, albums and tracks
 - Search and filtering functionality
+
+Image processing: SkiaSharp (MIT License)

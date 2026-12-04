@@ -1,0 +1,31 @@
+name: NextVibe CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore NextVibe.slnx
+
+      - name: Build solution (Release)
+        run: dotnet build NextVibe.slnx --configuration Release --no-restore
+
+      - name: Run xUnit tests (Release)
+        run: dotnet test NextVibe.slnx --configuration Release --no-build --verbosity normal

@@ -9,9 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NextVibe.Data;
 using NextVibe.Services.Interfaces;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace NextVibe.Services
 {
@@ -42,14 +40,12 @@ namespace NextVibe.Services
 
             try
             {
-                using var image = Image.Load<Rgba32>(imageFilePath);
-
-                // Resize to small thumbnail for fast and smooth color extraction
-                image.Mutate(x => x.Resize(new ResizeOptions
-                {
-                    Size = new Size(48, 48),
-                    Sampler = KnownResamplers.Bicubic
-                }));
+                using var original = SKBitmap.Decode(imageFilePath);
+                if (original == null) return fallback;
+                using var image = original.Resize(
+                    new SKImageInfo(48, 48, SKColorType.Rgba8888, SKAlphaType.Unpremul),
+                    new SKSamplingOptions(SKCubicResampler.Mitchell));
+                if (image == null) return fallback;
 
                 // Bucket pixels into a quantized 4x4x4 or 8x8x8 space (step of 32)
                 var buckets = new Dictionary<string, (int R, int G, int B, int Count)>();
@@ -58,13 +54,13 @@ namespace NextVibe.Services
                 {
                     for (int x = 0; x < image.Width; x++)
                     {
-                        var pixel = image[x, y];
-                        if (pixel.A < 128) continue; // ignore transparent pixels
+                        var pixel = image.GetPixel(x, y);
+                        if (pixel.Alpha < 128) continue; // ignore transparent pixels
 
                         // Quantize to step of 32 to cluster nearby shades
-                        int qR = (pixel.R / 32) * 32 + 16;
-                        int qG = (pixel.G / 32) * 32 + 16;
-                        int qB = (pixel.B / 32) * 32 + 16;
+                        int qR = (pixel.Red / 32) * 32 + 16;
+                        int qG = (pixel.Green / 32) * 32 + 16;
+                        int qB = (pixel.Blue / 32) * 32 + 16;
 
                         string key = $"{qR}_{qG}_{qB}";
                         if (buckets.TryGetValue(key, out var val))
