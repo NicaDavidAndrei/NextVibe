@@ -22,5 +22,18 @@ namespace NextVibe.Data
         public DbSet<LyricChallenge> LyricChallenges { get; set; }
         public DbSet<GameAchievement> GameAchievements { get; set; }
         public DbSet<UserAchievement> UserAchievements { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            base.OnModelCreating(builder);
+
+            builder.Entity<ArtistMood>()
+                .HasIndex(am => new { am.ArtistId, am.MoodId })
+                .IsUnique();
+
+            builder.Entity<UserFavoriteArtist>()
+                .HasIndex(ufa => new { ufa.UserId, ufa.ArtistId })
+                .IsUnique();
+        }
     }
 }

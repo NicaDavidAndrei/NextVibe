@@ -341,9 +341,10 @@ namespace NextVibe.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ArtistId");
-
                     b.HasIndex("MoodId");
+
+                    b.HasIndex("ArtistId", "MoodId")
+                        .IsUnique();
 
                     b.ToTable("ArtistMoods");
                 });
@@ -559,7 +560,8 @@ namespace NextVibe.Migrations
 
                     b.HasIndex("ArtistId");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "ArtistId")
+                        .IsUnique();
 
                     b.ToTable("UserFavoriteArtists");
                 });
